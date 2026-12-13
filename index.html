@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>森林裡的白色鋼琴 Forest Piano</title>
+  <!-- 載入優雅的襯線字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Serif+TC:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       全域變數與三種森林時段主題（清晨、黃昏、夜晚）
+       ========================================================= */
+    :root {
+      --font-serif: 'Cormorant Garamond', 'Noto Serif TC', serif;
+      --glass-border: rgba(255, 255, 255, 0.48);
+      --glass-shadow: 0 12px 40px rgba(15, 35, 25, 0.18);
+    }
+
+    /* 清晨森林 (Morning) */
+    body.scene-morning {
+      --sky-top: #b8dfcb;
+      --sky-mid: #e6f4e4;
+      --sky-bottom: #fff6d9;
+      --sunbeam-color: rgba(255, 250, 218, 0.52);
+      --tree-far-top: #7aa692;
+      --tree-far-bottom: #4f7b68;
+      --tree-mid-top: #386650;
+      --tree-mid-bottom: #1d402f;
+      --meadow-top: #6da366;
+      --meadow-bottom: #3d7042;
+      --meadow-front: #2a5431;
+      --flower-a: #fff2f5;
+      --flower-b: #ffe4a3;
+      --hud-text: #163024;
+      --hud-bg: rgba(255, 255, 255, 0.5);
+    }
+
+    /* 黃昏森林 (Dusk) */
+    body.scene-dusk {
+      --sky-top: #463263;
+      --sky-mid: #c4686d;
+      --sky-bottom: #f7ba7b;
+      --sunbeam-color: rgba(255, 198, 132, 0.36);
+      --tree-far-top: #684459;
+      --tree-far-bottom: #3a263a;
+      --tree-mid-top: #382136;
+      --tree-mid-bottom: #1d1120;
+      --meadow-top: #503942;
+      --meadow-bottom: #2a1e27;
+      --meadow-front: #1b131a;
+      --flower-a: #ffd2c2;
+      --flower-b: #f7c2e8;
+      --hud-text: #fff5ec;
+      --hud-bg: rgba(38, 22, 36, 0.56);
+    }
+
+    /* 夜晚森林 (Night) */
+    body.scene-night {
+      --sky-top: #07101d;
+      --sky-mid: #10243b;
+      --sky-bottom: #1d3f57;
+      --sunbeam-color: rgba(165, 215, 255, 0.17);
+      --tree-far-top: #163045;
+      --tree-far-bottom: #0b1c2b;
+      --tree-mid-top: #0d2130;
+      --tree-mid-bottom: #06101a;
+      --meadow-top: #122c34;
+      --meadow-bottom: #09191f;
+      --meadow-front: #050f14;
+      --flower-a: #b8d8ff;
+      --flower-b: #d8f5e3;
+      --hud-text: #e4f2ff;
+      --hud-bg: rgba(10, 24, 38, 0.64);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-serif);
+      color: var(--hud-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: color 1.2s ease;
+    }
+
+    /* =========================================================
+       一、歡迎畫面（半透明毛玻璃覆蓋層）
+       ========================================================= */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, rgba(22, 48, 36, 0.72), rgba(8, 20, 15, 0.92));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.95s ease, visibility 0.95s ease;
+    }
+
+    .welcome-overlay.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      padding: 46px 36px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.45);
+      color: #f7fbf8;
+      animation: floatSlow 4.2s ease-in-out infinite;
+    }
+
+    .welcome-icon {
+      font-size: 3.3rem;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.55));
+    }
+
+    .welcome-title {
+      font-size: 2.15rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      margin-bottom: 16px;
+      color: #efe3c2;
+    }
+
+    .welcome-quote {
+      font-size: 1.22rem;
+      line-height: 1.95;
+      margin-bottom: 30px;
+      color: #eef6f1;
+    }
+
+    .btn-primary-glow {
+      padding: 14px 34px;
+      font-size: 1.05rem;
+      font-family: var(--font-serif);
+      letter-spacing: 0.08em;
+      color: #163024;
+      background: linear-gradient(135deg, #ffffff, #e4f2ea);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(255, 255, 255, 0.48);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-primary-glow:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 38px rgba(255, 255, 255, 0.78);
+    }
+
+    /* =========================================================
+       二、沉浸式森林舞台、光束 (God Rays) 與多層次 SVG 背景
+       ========================================================= */
+    .forest-stage {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .sky-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bottom) 100%);
+      transition: background 1.4s ease;
+    }
+
+    /* 穿透樹林的夢幻光束 (God Rays) */
+    .sunbeams {
+      position: absolute;
+      top: -20%;
+      left: 5%;
+      width: 95%;
+      height: 100%;
+      background: repeating-linear-gradient(
+        112deg,
+        transparent 0%,
+        var(--sunbeam-color) 5.5%,
+        transparent 12.5%
+      );
+      filter: blur(18px);
+      transform-origin: top left;
+      animation: sunSway 13s ease-in-out infinite alternate;
+      pointer-events: none;
+      transition: filter 0.6s ease, opacity 1.2s ease;
+    }
+
+    body.note-resonance .sunbeams {
+      filter: blur(13px) brightness(1.18);
+    }
+
+    .forest-layers {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* 動態粒子畫布（花瓣、蝴蝶、光點、發光音符） */
+    #nature-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       頂部玻璃擬態 HUD 與控制列
+       ========================================================= */
+    .top-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 26px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+      z-index: 10;
+      transition: background 1.2s ease;
+    }
+
+    .brand-title {
+      font-size: 1.28rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      display: block;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      opacity: 0.8;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .note-monitor {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      border: 1px solid var(--glass-border);
+    }
+
+    .monitor-label {
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    .active-notes-value {
+      font-weight: 600;
+      font-size: 1.05rem;
+      min-width: 86px;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hud-btn {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.24);
+      color: inherit;
+      font-family: var(--font-serif);
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.45);
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================
+       中央主視覺：操作提示列與 3D 立體白色三角鋼琴
+       ========================================================= */
+    .piano-sanctuary {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 16px 16px 26px;
+      gap: 18px;
+    }
+
+    .control-bar {
+      width: 100%;
+      max-width: 960px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 10px 24px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 0.9rem;
+      transition: background 1.2s ease;
+    }
+
+    .play-tip {
+      opacity: 0.92;
+      font-weight: 400;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .slider-control, .checkbox-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .slider-control input[type="range"] {
+      width: 110px;
+      accent-color: #3a7d5c;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      min-width: 38px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       三、3D 立體白色三角鋼琴造型
+       ========================================================= */
+    .grand-piano-wrapper {
+      width: 100%;
+      max-width: 1120px;
+      perspective: 1200px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .piano-body-3d {
+      width: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 30px 40px rgba(8, 22, 16, 0.48));
+    }
+
+    /* 掀開的弧形白色烤漆琴蓋 */
+    .piano-lid {
+      width: 86%;
+      height: 82px;
+      background: linear-gradient(160deg, #ffffff 0%, #f3f7f5 52%, #dce5e0 100%);
+      border-radius: 150px 30px 0 0;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-bottom: none;
+      position: relative;
+      transform: rotateX(18deg);
+      transform-origin: bottom center;
+      box-shadow:
+        inset 0 8px 20px rgba(255, 255, 255, 0.95),
+        inset -20px -6px 24px rgba(175, 195, 185, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 12px 30px;
+    }
+
+    /* 金色琴蓋支撐桿 */
+    .lid-prop {
+      position: absolute;
+      right: 12%;
+      bottom: -8px;
+      width: 6px;
+      height: 86px;
+      background: linear-gradient(90deg, #c19a4f, #f5dfa6, #9f7a34);
+      transform: rotate(-24deg);
+      border-radius: 3px;
+      box-shadow: -3px 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .piano-brand-inlay {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1rem;
+      letter-spacing: 0.16em;
+      color: #b48f48;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    /* 琴蓋下方譜架區 */
+    .piano-music-desk {
+      width: 94%;
+      height: 36px;
+      background: linear-gradient(180deg, #edf2ef, #ffffff);
+      border-left: 2px solid #dbe4df;
+      border-right: 2px solid #dbe4df;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .sheet-stand {
+      padding: 3px 26px;
+      background: rgba(255, 252, 244, 0.92);
+      border: 1px solid #e2d8c3;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: #4b5c53;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 白色烤漆琴鍵床 */
+    .keybed-frame {
+      width: 100%;
+      background: linear-gradient(180deg, #ffffff 0%, #edf2f0 84%, #cbd5d0 100%);
+      padding: 10px 16px 16px;
+      border-radius: 8px 8px 16px 16px;
+      border: 1px solid #ffffff;
+      box-shadow:
+        0 16px 32px rgba(0, 0, 0, 0.36),
+        inset 0 2px 4px rgba(255, 255, 255, 1);
+      position: relative;
+    }
+
+    /* 經典酒紅色呢絨條 */
+    .red-felt-strip {
+      width: 100%;
+      height: 5px;
+      background: linear-gradient(90deg, #6e1520, #a82434, #6e1520);
+      border-radius: 2px;
+      margin-bottom: 1px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
+    }
+
+    /* 琴鍵容器：3 個完整八度 C3~C6（小螢幕支援平滑橫向捲動） */
+    .piano-keyboard {
+      position: relative;
+      width: 100%;
+      height: 196px;
+      display: flex;
+      background: #1b211f;
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      touch-action: manipulation;
+    }
+
+    /* 白鍵造型與下沉回彈動畫 */
+    .white-key {
+      position: relative;
+      flex: 1 0 38px;
+      height: 100%;
+      background: linear-gradient(180deg, #f8faf9 0%, #ffffff 78%, #e6ece9 96%, #cdd6d1 100%);
+      border: 1px solid #c4cfc9;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      box-shadow:
+        inset 0 -5px 8px rgba(0, 0, 0, 0.08),
+        0 3px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background 0.08s ease, box-shadow 0.06s ease;
+      z-index: 1;
+    }
+
+    .white-key:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f4faf7 85%, #dbe8e1 100%);
+    }
+
+    .white-key.pressed {
+      transform: translateY(4px) scaleY(0.985);
+      background: linear-gradient(180deg, #e5f5ec 0%, #d2ece0 85%, #b6dac8 100%);
+      box-shadow:
+        inset 0 3px 8px rgba(34, 92, 65, 0.28),
+        0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 黑鍵造型與下沉回彈動畫 */
+    .black-key {
+      position: absolute;
+      top: 0;
+      width: 24px;
+      height: 62%;
+      margin-left: -12px;
+      background: linear-gradient(180deg, #3c423f 0%, #1c201e 74%, #0d100f 100%);
+      border: 1px solid #080a09;
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.28),
+        inset 0 -4px 6px rgba(0, 0, 0, 0.85),
+        0 5px 8px rgba(0, 0, 0, 0.56);
+      cursor: pointer;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background 0.08s ease, box-shadow 0.06s ease;
+    }
+
+    .black-key.pressed {
+      transform: translateY(3px) scaleY(0.97);
+      background: linear-gradient(180deg, #2b4a3b 0%, #16281f 85%, #0b1610 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(145, 235, 190, 0.35),
+        0 2px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .key-note-name {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #5b6e64;
+      pointer-events: none;
+    }
+
+    .black-key .key-note-name {
+      font-size: 0.6rem;
+      color: #adbcb4;
+    }
+
+    .key-shortcut {
+      font-size: 0.64rem;
+      margin-top: 2px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(46, 111, 84, 0.13);
+      color: #2e6f54;
+      pointer-events: none;
+    }
+
+    .black-key .key-shortcut {
+      background: rgba(255, 255, 255, 0.15);
+      color: #e4f0ea;
+    }
+
+    body.hide-hints .key-shortcut {
+      display: none;
+    }
+
+    .piano-under-shadow {
+      width: 82%;
+      height: 16px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45) 0%, transparent 75%);
+      margin-top: 4px;
+    }
+
+    @keyframes sunSway {
+      0% { transform: rotate(-2deg) scale(1); }
+      100% { transform: rotate(3deg) scale(1.06); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* RWD 響應式適配（平板與手機） */
+    @media (max-width: 768px) {
+      .top-hud { padding: 10px 14px; }
+      .control-bar { border-radius: 18px; padding: 10px 16px; justify-content: center; text-align: center; }
+      .piano-lid { height: 48px; }
+      .piano-keyboard { height: 168px; }
+      .white-key { flex: 1 0 36px; }
+    }
+  </style>
+</head>
+<body class="scene-morning">
+
+  <!-- 一、歡迎畫面（半透明毛玻璃覆蓋層） -->
+  <div id="welcome-overlay" class="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-icon">🎹</div>
+      <h1 class="welcome-title">Forest Piano</h1>
+      <p class="welcome-quote">「在森林深處，遇見一台白色鋼琴。讓我們用音樂，喚醒森林的美好。」</p>
+      <button id="enter-forest-btn" class="btn-primary-glow">走進森林，喚醒琴聲</button>
+    </div>
+  </div>
+
+  <!-- 二、沉浸式森林背景（遠山、樹木、草地、花朵 SVG + Canvas 粒子） -->
+  <div id="forest-stage" class="forest-stage">
+    <div class="sky-gradient"></div>
+    <div class="sunbeams"></div>
+    <svg class="forest-layers" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="treeFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--tree-far-top)" />
+          <stop offset="100%" stop-color="var(--tree-far-bottom)" />
+        </linearGradient>
+        <linearGradient id="treeMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--tree-mid-top)" />
+          <stop offset="100%" stop-color="var(--tree-mid-bottom)" />
+        </linearGradient>
+        <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--meadow-top)" />
+          <stop offset="100%" stop-color="var(--meadow-bottom)" />
+        </linearGradient>
+      </defs>
+      <!-- 遠山與霧氣 -->
+      <path d="M0,485 Q360,385 720,455 T1440,435 L1440,800 L0,800 Z" fill="url(#treeFar)" opacity="0.55" />
+      <!-- 遠景樹林 -->
+      <g fill="url(#treeFar)" opacity="0.72">
+        <path d="M60,520 L115,210 L170,520 Z M130,520 L195,165 L260,520 Z M230,520 L280,250 L330,520 Z M1100,520 L1155,220 L1210,520 Z M1185,520 L1245,175 L1305,520 Z M1275,520 L1340,145 L1405,520 Z" />
+      </g>
+      <!-- 中景茂密森林 -->
+      <g fill="url(#treeMid)">
+        <path d="M-45,600 L45,120 L135,600 Z M55,600 L150,95 L245,600 Z M1195,600 L1285,110 L1375,600 Z M1305,600 L1395,135 L1485,600 Z" />
+      </g>
+      <!-- 草地與林間坡地 -->
+      <path d="M0,558 Q480,508 960,552 T1440,538 L1440,800 L0,800 Z" fill="url(#meadowGrad)" />
+      <path d="M0,628 Q720,578 1440,636 L1440,800 L0,800 Z" fill="var(--meadow-front)" opacity="0.88" />
+      <!-- 草地上的點綴花朵 -->
+      <g opacity="0.9">
+        <circle cx="140" cy="645" r="5" fill="var(--flower-a)" />
+        <circle cx="155" cy="656" r="3.5" fill="var(--flower-b)" />
+        <circle cx="240" cy="618" r="4.5" fill="var(--flower-a)" />
+        <circle cx="310" cy="670" r="4" fill="var(--flower-b)" />
+        <circle cx="1140" cy="662" r="4.5" fill="var(--flower-a)" />
+        <circle cx="1225" cy="628" r="5" fill="var(--flower-b)" />
+        <circle cx="1310" cy="655" r="4" fill="var(--flower-a)" />
+        <circle cx="1365" cy="680" r="3.5" fill="var(--flower-b)" />
+      </g>
+    </svg>
+
+    <!-- 動態粒子畫布：花瓣、蝴蝶、晨光光點、升起的發光音符 -->
+    <canvas id="nature-canvas"></canvas>
+  </div>
+
+  <!-- 頂部玻璃擬態 HUD -->
+  <header class="top-hud">
+    <div class="brand">
+      <span class="brand-title">森林裡的白色鋼琴</span>
+      <span class="brand-sub">Forest Grand Piano</span>
+    </div>
+
+    <!-- 即時音符顯示 -->
+    <div class="note-monitor" aria-live="polite">
+      <span class="monitor-label">當前音符</span>
+      <span id="active-notes-display" class="active-notes-value">—</span>
+    </div>
+
+    <!-- 場景與環境音控制 -->
+    <div class="hud-actions">
+      <button id="btn-scene-toggle" class="hud-btn" title="切換森林場景">
+        🌳 <span id="scene-label">清晨森林</span>
+      </button>
+      <button id="btn-ambience-toggle" class="hud-btn" title="開啟/關閉微風溪水與鳥鳴聲">
+        🍃 <span id="ambience-label">自然音效：關</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 中央主視覺與 3D 白色三角鋼琴 -->
+  <main class="piano-sanctuary">
+    <!-- 懸浮簡易控制列 -->
+    <div class="control-bar">
+      <span class="play-tip">🎹 使用滑鼠、觸控或電腦鍵盤（下排 Z–M / 上排 Q–P）自由彈奏和弦與旋律</span>
+      <div class="control-group">
+        <label class="slider-control">
+          <span>🔊 音量</span>
+          <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.78" />
+          <span id="volume-value" class="slider-val">78%</span>
+        </label>
+        <label class="checkbox-control">
+          <input type="checkbox" id="toggle-key-hints" checked />
+          <span>鍵盤提示</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 3D 立體白色三角鋼琴 -->
+    <div class="grand-piano-wrapper">
+      <div class="piano-body-3d">
+        <div class="piano-lid">
+          <div class="lid-prop"></div>
+          <div class="piano-brand-inlay">Steinway &amp; Forest · White Grand</div>
+        </div>
+        <div class="piano-music-desk">
+          <div class="sheet-stand">
+            <span>♪ 輕觸黑白琴鍵，喚醒林間迴響 ♪</span>
+          </div>
+        </div>
+        <div class="keybed-frame">
+          <div class="red-felt-strip"></div>
+          <div id="piano-keyboard" class="piano-keyboard" role="group" aria-label="白色三角鋼琴琴鍵">
+            <!-- 由 JavaScript 動態生成 C3 至 C6 共 37 鍵 -->
+          </div>
+        </div>
+        <div class="piano-under-shadow"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================
+       一、音符頻率與實體鍵盤對照表（C3 = 48 至 C6 = 84，共 37 鍵）
+       ========================================================= */
+    const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const KEYBOARD_MAP = {
+      // 下排按鍵對應低音八度 C3 ~ B3
+      "z": 48, "s": 49, "x": 50, "d": 51, "c": 52, "v": 53,
+      "g": 54, "b": 55, "h": 56, "n": 57, "j": 58, "m": 59,
+      // 上排按鍵對應中央 C4 ~ E5
+      "q": 60, "2": 61, "w": 62, "3": 63, "e": 64, "r": 65,
+      "5": 66, "t": 67, "6": 68, "y": 69, "7": 70, "u": 71,
+      "i": 72, "9": 73, "o": 74, "0": 75, "p": 76
+    };
+    const MIDI_TO_KEY_HINT = Object.entries(KEYBOARD_MAP).reduce((acc, [key, midi]) => {
+      acc[midi] = key.toUpperCase();
+      return acc;
+    }, {});
+
+    function midiToNoteName(midi) {
+      const octave = Math.floor(midi / 12) - 1;
+      return `${NOTE_NAMES[midi % 12]}${octave}`;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    /* =========================================================
+       二、Web Audio API 物理泛音三角鋼琴與自然環境音效引擎
+       ========================================================= */
+    class ForestAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.volume = 0.78;
+        this.activeVoices = new Map();
+        this.ambienceActive = false;
+        this.ambienceNodes = [];
+        this.birdTimer = null;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          return;
+        }
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioContext();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.volume;
+
+        // 建立森林空間殘響 (ConvolverNode Impulse Response)
+        const convolver = this.ctx.createConvolver();
+        const len = this.ctx.sampleRate * 2.4;
+        const impulse = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = impulse.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.3);
+          }
+        }
+        convolver.buffer = impulse;
+
+        const dry = this.ctx.createGain();
+        dry.gain.value = 0.78;
+        const wet = this.ctx.createGain();
+        wet.gain.value = 0.34;
+
+        this.masterGain.connect(dry);
+        this.masterGain.connect(convolver);
+        convolver.connect(wet);
+        dry.connect(this.ctx.destination);
+        wet.connect(this.ctx.destination);
+      }
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.02);
+        }
+      }
+
+      playNote(midi, velocity = 0.88) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const freq = midiToFreq(midi);
+        if (this.activeVoices.has(midi)) this.stopNote(midi, true);
+
+        const noteGain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(Math.min(7500, freq * (4 + velocity * 5)), now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 1.75), now + 2.3);
+
+        // 多振盪器疊加模擬三角鋼琴泛音與琴弦共鳴
+        const partials = [
+          { type: "triangle", ratio: 1, gain: 0.65 },
+          { type: "sine", ratio: 2, gain: 0.24 },
+          { type: "sine", ratio: 3, gain: 0.09 }
+        ];
+        const oscs = partials.map(p => {
+          const osc = this.ctx.createOscillator();
+          const pGain = this.ctx.createGain();
+          osc.type = p.type;
+          osc.frequency.setValueAtTime(freq * p.ratio, now);
+          if (p.ratio === 1) osc.detune.value = 1.6;
+          pGain.gain.value = p.gain;
+          osc.connect(pGain);
+          pGain.connect(filter);
+          osc.start(now);
+          return osc;
+        });
+
+        const peak = Math.max(0.05, velocity * 0.42);
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(peak, now + 0.012);
+        noteGain.gain.exponentialRampToValueAtTime(peak * 0.45, now + 0.35);
+        noteGain.gain.exponentialRampToValueAtTime(0.0008, now + 3.4);
+
+        filter.connect(noteGain);
+        noteGain.connect(this.masterGain);
+        this.activeVoices.set(midi, { oscs, noteGain });
+      }
+
+      stopNote(midi, immediate = false) {
+        const voice = this.activeVoices.get(midi);
+        if (!voice || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const release = immediate ? 0.04 : 0.4;
+        voice.noteGain.gain.cancelScheduledValues(now);
+        voice.noteGain.gain.setValueAtTime(Math.max(0.001, voice.noteGain.gain.value), now);
+        voice.noteGain.gain.exponentialRampToValueAtTime(0.0001, now + release);
+        voice.oscs.forEach(osc => { try { osc.stop(now + release + 0.02); } catch (e) {} });
+        this.activeVoices.delete(midi);
+      }
+
+      // 粉紅噪音模擬森林微風與溪水聲 + 隨機清脆鳥鳴
+      toggleAmbience() {
+        this.init();
+        if (this.ambienceActive) {
+          this.ambienceNodes.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} });
+          this.ambienceNodes = [];
+          clearInterval(this.birdTimer);
+          this.ambienceActive = false;
+          return false;
+        }
+        const bufferSize = this.ctx.sampleRate * 4;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.022;
+          b6 = white * 0.115926;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 540;
+        filter.Q.value = 0.65;
+
+        const ambGain = this.ctx.createGain();
+        ambGain.gain.value = 0.24;
+
+        noise.connect(filter);
+        filter.connect(ambGain);
+        ambGain.connect(this.ctx.destination);
+        noise.start();
+        this.ambienceNodes.push(noise, ambGain);
+
+        this.birdTimer = setInterval(() => {
+          if (!this.ambienceActive || Math.random() > 0.68) return;
+          const now = this.ctx.currentTime;
+          const chirps = 2 + Math.floor(Math.random() * 2);
+          for (let i = 0; i < chirps; i++) {
+            const t = now + i * 0.16;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const f = 2300 + Math.random() * 1450;
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.32, t + 0.06);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.88, t + 0.13);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.028, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.15);
+          }
+        }, 3100);
+
+        this.ambienceActive = true;
+        return true;
+      }
+    }
+
+    /* =========================================================
+       三、Canvas 動態粒子系統（花瓣、蝴蝶、晨光光點、發光音符）
+       ========================================================= */
+    class ForestParticleSystem {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.particles = [];
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+        this._seedAmbient();
+        this._loop();
+      }
+
+      resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      }
+
+      _seedAmbient() {
+        // 花瓣與晨光光點
+        for (let i = 0; i < 42; i++) {
+          this.particles.push({
+            type: i % 4 === 0 ? "petal" : "firefly",
+            x: Math.random() * this.canvas.width,
+            y: Math.random() * this.canvas.height,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: i % 4 === 0 ? 0.35 + Math.random() * 0.5 : -0.18 - Math.random() * 0.28,
+            size: 2 + Math.random() * 4,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        // 5 隻飛舞的森林蝴蝶
+        for (let i = 0; i < 5; i++) {
+          this.particles.push({
+            type: "butterfly",
+            x: Math.random() * this.canvas.width,
+            y: this.canvas.height * (0.2 + Math.random() * 0.45),
+            vx: 0.7 + Math.random() * 0.8,
+            vy: (Math.random() - 0.5) * 0.5,
+            size: 6 + Math.random() * 3,
+            phase: Math.random() * Math.PI * 2,
+            color: i % 2 === 0 ? "rgba(255, 240, 210, 0.85)" : "rgba(218, 242, 255, 0.85)"
+          });
+        }
+      }
+
+      // 彈奏時從鋼琴上方升起發光音符
+      spawnNoteSparkle(xRatio = 0.5) {
+        const symbols = ["♪", "♫", "♩"];
+        this.particles.push({
+          type: "note",
+          symbol: symbols[Math.floor(Math.random() * symbols.length)],
+          x: this.canvas.width * (0.18 + xRatio * 0.64),
+          y: this.canvas.height * 0.66,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: -1.4 - Math.random() * 1.3,
+          alpha: 1,
+          size: 18 + Math.random() * 10
+        });
+      }
+
+      _loop() {
+        const { ctx, canvas } = this;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.type === "note") {
+            p.alpha -= 0.012;
+            if (p.alpha <= 0) { this.particles.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.font = `600 ${p.size}px 'Cormorant Garamond', serif`;
+            ctx.fillStyle = "#fff8dc";
+            ctx.shadowColor = "rgba(255, 242, 180, 0.95)";
+            ctx.shadowBlur = 14;
+            ctx.fillText(p.symbol, p.x, p.y);
+            ctx.restore();
+          } else if (p.type === "petal") {
+            p.phase += 0.03;
+            p.x += Math.sin(p.phase) * 0.65;
+            if (p.y > canvas.height + 12) { p.y = -12; p.x = Math.random() * canvas.width; }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.phase);
+            ctx.fillStyle = "rgba(255, 228, 236, 0.78)";
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (p.type === "butterfly") {
+            p.phase += 0.22;
+            p.y += Math.sin(p.phase * 0.25) * 0.9;
+            if (p.x > canvas.width + 20) { p.x = -20; p.y = canvas.height * (0.2 + Math.random() * 0.45); }
+            const wing = Math.abs(Math.sin(p.phase));
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = "rgba(255, 255, 255, 0.7)";
+            ctx.shadowBlur = 6;
+            // 左翅與右翅
+            ctx.beginPath();
+            ctx.ellipse(-3, 0, p.size * wing, p.size * 0.7, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(3, 0, p.size * wing, p.size * 0.7, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            p.phase += 0.04;
+            if (p.y < -12) { p.y = canvas.height + 12; p.x = Math.random() * canvas.width; }
+            const glow = 0.35 + Math.sin(p.phase) * 0.35;
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 248, 195, ${glow})`;
+            ctx.shadowColor = "rgba(255, 244, 160, 0.85)";
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        requestAnimationFrame(() => this._loop());
+      }
+    }
+
+    /* =========================================================
+       四、初始化互動邏輯（琴鍵生成、滑鼠/觸控/鍵盤、場景切換）
+       ========================================================= */
+    document.addEventListener("DOMContentLoaded", () => {
+      const audio = new ForestAudioEngine();
+      const particles = new ForestParticleSystem(document.getElementById("nature-canvas"));
+      const keyboardEl = document.getElementById("piano-keyboard");
+      const activeNotesDisplay = document.getElementById("active-notes-display");
+
+      const keyElements = new Map();
+      const currentlyHeldNotes = new Set();
+      let whiteCount = 0;
+
+      // 生成 C3(48) 至 C6(84) 共 37 個立體黑白琴鍵
+      for (let m = 48; m <= 84; m++) {
+        const noteName = midiToNoteName(m);
+        const isBlack = noteName.includes("#");
+        const keyEl = document.createElement("div");
+
+        const label = document.createElement("span");
+        label.className = "key-note-name";
+        label.textContent = noteName;
+        keyEl.appendChild(label);
+
+        if (MIDI_TO_KEY_HINT[m]) {
+          const hint = document.createElement("span");
+          hint.className = "key-shortcut";
+          hint.textContent = MIDI_TO_KEY_HINT[m];
+          keyEl.appendChild(hint);
+        }
+
+        if (!isBlack) {
+          keyEl.className = "white-key";
+          keyboardEl.appendChild(keyEl);
+          whiteCount++;
+        } else {
+          keyEl.className = "black-key";
+          keyEl.style.left = `${(whiteCount / 22) * 100}%`;
+          keyboardEl.appendChild(keyEl);
+        }
+
+        const press = (e) => { e.preventDefault(); triggerKeyDown(m, 0.9); };
+        const release = (e) => { e.preventDefault(); triggerKeyUp(m); };
+
+        keyEl.addEventListener("mousedown", press);
+        keyEl.addEventListener("mouseup", release);
+        keyEl.addEventListener("mouseleave", () => { if (currentlyHeldNotes.has(m)) triggerKeyUp(m); });
+        keyEl.addEventListener("touchstart", press, { passive: false });
+        keyEl.addEventListener("touchend", release, { passive: false });
+
+        keyElements.set(m, keyEl);
+      }
+
+      function updateMonitor() {
+        if (currentlyHeldNotes.size === 0) {
+          activeNotesDisplay.textContent = "—";
+          document.body.classList.remove("note-resonance");
+        } else {
+          activeNotesDisplay.textContent = Array.from(currentlyHeldNotes).map(midiToNoteName).join(" · ");
+          document.body.classList.add("note-resonance");
+        }
+      }
+
+      function triggerKeyDown(midi, velocity = 0.88) {
+        audio.playNote(midi, velocity);
+        currentlyHeldNotes.add(midi);
+        updateMonitor();
+        const el = keyElements.get(midi);
+        if (el) el.classList.add("pressed");
+        particles.spawnNoteSparkle((midi - 48) / 36);
+      }
+
+      function triggerKeyUp(midi) {
+        audio.stopNote(midi);
+        currentlyHeldNotes.delete(midi);
+        updateMonitor();
+        const el = keyElements.get(midi);
+        if (el) el.classList.remove("pressed");
+      }
+
+      // 電腦實體鍵盤彈奏（支援和弦多鍵同時按下）
+      const pressedKeys = new Set();
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.repeat) return;
+        const k = e.key.toLowerCase();
+        if (KEYBOARD_MAP[k] && !pressedKeys.has(k)) {
+          pressedKeys.add(k);
+          triggerKeyDown(KEYBOARD_MAP[k], 0.9);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.toLowerCase();
+        if (KEYBOARD_MAP[k]) {
+          pressedKeys.delete(k);
+          triggerKeyUp(KEYBOARD_MAP[k]);
+        }
+      });
+
+      // 歡迎畫面按鈕：解鎖 AudioContext 並平滑淡出
+      document.getElementById("enter-forest-btn").addEventListener("click", () => {
+        audio.init();
+        document.getElementById("welcome-overlay").classList.add("fade-out");
+      });
+
+      // 音量調整
+      document.getElementById("volume-slider").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        audio.setVolume(v);
+        document.getElementById("volume-value").textContent = `${Math.round(v * 100)}%`;
+      });
+
+      // 顯示/隱藏鍵盤提示
+      document.getElementById("toggle-key-hints").addEventListener("change", (e) => {
+        document.body.classList.toggle("hide-hints", !e.target.checked);
+      });
+
+      // 森林場景切換（清晨 / 黃昏 / 夜晚）
+      const SCENES = [
+        { cls: "scene-morning", label: "清晨森林" },
+        { cls: "scene-dusk", label: "黃昏森林" },
+        { cls: "scene-night", label: "夜晚森林" }
+      ];
+      let sceneIdx = 0;
+      document.getElementById("btn-scene-toggle").addEventListener("click", () => {
+        document.body.classList.remove(SCENES[sceneIdx].cls);
+        sceneIdx = (sceneIdx + 1) % SCENES.length;
+        document.body.classList.add(SCENES[sceneIdx].cls);
+        document.getElementById("scene-label").textContent = SCENES[sceneIdx].label;
+      });
+
+      // 自然環境音效開關（微風、溪水、鳥鳴）
+      document.getElementById("btn-ambience-toggle").addEventListener("click", () => {
+        const on = audio.toggleAmbience();
+        document.getElementById("ambience-label").textContent = on ? "自然音效：開" : "自然音效：關";
+      });
+    });
+  </script>
+</body>
+</html>
